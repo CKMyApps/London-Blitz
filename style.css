@@ -17,3 +17,5 @@ dialog{color:var(--paper);background:#162632;border:1px solid #68747a;border-top
 }
 
 .medal{display:inline-flex;align-items:center;gap:6px;color:#ffd292;font:bold 16px monospace}.medal img{width:26px;height:26px;object-fit:contain}#medalReport img{width:40px;height:40px}@media(max-width:600px){#hud{gap:8px;left:2%;right:2%}#hud small{font-size:9px}#hud .medal img{width:19px;height:19px}#pause{padding-inline:8px}}
+
+#totals{display:grid;grid-template-columns:1fr auto;gap:12px}#totals dd{margin:0;color:var(--amber);font-family:monospace}#medalReport{justify-content:center;width:100%;margin:12px 0}#medalReport img{width:52px;height:64px;object-fit:contain}.overlay .menuActions{gap:8px}#dialog{overscroll-behavior:contain}

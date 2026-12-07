@@ -7,8 +7,10 @@ const words={
 Object.assign(words.en,{settings:'Settings',language:'Language',effects:'Sound effects',music:'Game music',services:'Music services',on:'On',off:'Off',display:'Display',full:'Fullscreen',support:'Support the game',credits:'About & credits',storyTitle:'London under the Blitz',story:'On 29 December 1940, fires lit the sky above London. From a rooftop, Herbert Mason photographed the dome of St Paul’s rising through the smoke. For the people sheltering below, it was another night of waiting for the all-clear.',takeoff:'Take off',normal:'Standard',enter:'Enter',exit:'Exit'});
 Object.assign(words.el,{settings:'Ρυθμίσεις',language:'Γλώσσα',effects:'Ηχητικά εφέ',music:'Μουσική παιχνιδιού',services:'Υπηρεσίες μουσικής',on:'Ενεργή',off:'Κλειστή',display:'Εικόνα',full:'Πλήρης οθόνη',support:'Υποστήριξε το παιχνίδι',credits:'Πληροφορίες και συντελεστές',storyTitle:'Το Λονδίνο κάτω από τις βόμβες',story:'Τη νύχτα της 29ης Δεκεμβρίου 1940, οι φωτιές φώτισαν τον ουρανό του Λονδίνου. Από μια ταράτσα, ο Χέρμπερτ Μέισον φωτογράφισε τον τρούλο του Αγίου Παύλου να ξεπροβάλλει μέσα από τον καπνό. Στα καταφύγια, οι κάτοικοι περίμεναν να ακούσουν τη σειρήνα που θα σήμαινε τη λήξη του συναγερμού.',takeoff:'Απογείωση',normal:'Κανονική',enter:'Ενεργοποίηση',exit:'Έξοδος'});
 words.el.air='Αναχαιτίσεις';words.en.air='Intercepts';
-words.el.helpCopy+='\n\nΜε άμεσο χτύπημα καταστρέφεις και αντιαεροπορικά στον αέρα. Σε μία πτήση, επίγειοι στόχοι και αναχαιτίσεις μετρούν για το Iron Cross: III στα 6, II στα 12, I στα 20.';
-words.en.helpCopy+='\n\nA direct hit also destroys airborne flak. Ground hits and intercepts in one flight earn the Iron Cross: III at 6, II at 12, I at 20.';
+words.el.helpCopy+='\n\nΜε άμεσο χτύπημα καταστρέφεις και αντιαεροπορικά στον αέρα. Σε μία πτήση, μόνο οι επίγειοι στόχοι μετρούν για το Iron Cross: III στα 6, II στα 12, I στα 20.';
+words.en.helpCopy+='\n\nA direct hit also destroys airborne flak. Ground hits alone in one flight earn the Iron Cross: III at 6, II at 12, I at 20.';
+Object.assign(words.el,{records:'Στατιστικά',runs:'Ολοκληρωμένες πτήσεις',bestGround:'Ρεκόρ επίγειων στόχων',ground:'Επίγειοι στόχοι'});
+Object.assign(words.en,{records:'Statistics',runs:'Completed flights',bestGround:'Best ground hits',ground:'Ground targets hit'});
 function get(key){try{return localStorage.getItem('lb.arcade.'+key)}catch{return null}}
 function put(key,v){try{localStorage.setItem('lb.arcade.'+key,String(v))}catch{}}
 let lang=get('lang')||(navigator.language.startsWith('el')?'el':'en');if(!words[lang])lang='en';
@@ -58,14 +60,14 @@ function renderLanguage(){
 function renderDialog(){
   const report=mode==='report',pause=mode==='paused',help=mode==='help';
   $('dialogKicker').textContent=report?t('report'):t('place');
-  $('dialogTitle').textContent=t(report?flight.cause:pause?'paused':'helpTitle');
-  $('dialogCopy').hidden=report;
-  $('dialogCopy').textContent=t(pause?'pauseCopy':'helpCopy');
+  $('dialogTitle').textContent=report?'Game Over':t(pause?'paused':'helpTitle');
+  $('dialogCopy').hidden=false;
+  $('dialogCopy').textContent=t(report?flight.cause:pause?'pauseCopy':'helpCopy');
   $('medalReport').hidden=!report||!flight.medal;
   if(report&&flight.medal)$('medalReport').querySelector('b').textContent='Iron Cross '+flight.medal;
   $('stats').hidden=!report;$('stats').replaceChildren();
   if(report){
-    for(const [k,val] of [['hits',flight.hit],['air',flight.intercepts],['possible',flight.sights],['bombs',flight.dropped],['time',formatTime(flight.elapsed)]]){
+    for(const [k,val] of [['ground',flight.hit],['air',flight.intercepts],['possible',flight.sights],['bombs',flight.dropped],['time',formatTime(flight.elapsed)]]){
       const box=document.createElement('div'),label=document.createElement('small'),n=document.createElement('b');
       label.textContent=t(k);n.textContent=val;box.append(label,n);$('stats').append(box);
     }
@@ -87,6 +89,11 @@ function start(){
 function pauseGame(){if(mode!=='playing'||flight.cause)return;switchMode('paused');$('dialogPrimary').focus({preventScroll:true})}
 function resume(){switchMode('playing');document.activeElement?.blur();activateAudio()}
 function report(){
+  if(mode==='report')return;
+  const totals=readTotals();
+  totals.runs++;totals.ground+=flight.hit;totals.air+=flight.intercepts;
+  totals.bombs+=flight.dropped;totals.time+=flight.elapsed;
+  put('totals',JSON.stringify(totals));
   best=Math.max(best,flight.hit);put('best',best);$('best').textContent=pad(best);switchMode('report');$('dialogPrimary').focus({preventScroll:true});
 }
 function updateHud(){ $('airCount').textContent=pad(flight.intercepts);
@@ -94,6 +101,21 @@ function updateHud(){ $('airCount').textContent=pad(flight.intercepts);
   $('medalHud').querySelector('b').textContent=flight.medal;
   $('hitCount').textContent=pad(flight.hit);$('flightTime').textContent=formatTime(flight.elapsed)}
 function dropBomb(){if(mode==='playing'){activateAudio();flight.drop()}}
+function readTotals(){
+  const result={runs:0,ground:0,air:0,bombs:0,time:0};
+  try{const saved=JSON.parse(get('totals'));for(const key of Object.keys(result))if(Number.isFinite(saved?.[key]))result[key]=saved[key]}catch{}
+  return result;
+}
+$('records').onclick=()=>{
+  $('totals').replaceChildren();
+  for(const [key,value] of Object.entries({...readTotals(),bestGround:best})){
+    const label=document.createElement('dt'),number=document.createElement('dd');
+    label.textContent=t(key);number.textContent=key==='time'?formatTime(value):value;
+    $('totals').append(label,number);
+  }
+  $('ledger').showModal();
+};
+$('closeLedger').onclick=()=>$('ledger').close();
 $('start').onclick=showHistory;$('help').onclick=()=>{switchMode('help');$('dialogPrimary').focus()};
 $('dialogPrimary').onclick=()=>{if(mode==='report')showHistory();else if(mode==='paused')resume();else home()};
 $('dialogSecondary').onclick=home;$('pause').onclick=pauseGame;
@@ -113,7 +135,7 @@ for(const id of ['up','down','drop']){
 }
 const flightKeys={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'drop'};
 window.addEventListener('keydown',e=>{
-  if($('history').open||$('prefs').open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if($('history').open||$('ledger').open||$('prefs').open||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Escape'||e.code==='KeyP'){if(e.repeat)return;if(mode==='playing')pauseGame();else if(mode==='paused')resume();else if(mode==='help')home();return}
   if(mode!=='playing')return;
   if(flightKeys[e.code]){

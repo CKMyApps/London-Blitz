@@ -2,24 +2,24 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101d29"><title>London Blitz · CK My Apps</title><link rel="icon" sizes="32x32" href="icons/icon-32.png"><link rel="icon" sizes="16x16" href="icons/icon-16.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="London Blitz"><link rel="stylesheet" href="style.css"></head>
 <body><div id="shell">
 <header><div class="brand"><img class="brandLogo" src="art/ckmyapps-logo.png" alt=""><span><b>CK MY APPS</b></span></div>
-<div class="tools"><button id="settings" data-t="settings"></button></div></header>
+</header>
 <main id="stage" data-mode="title">
 <canvas id="scene" aria-label="London Blitz"></canvas><div class="vignette"></div>
 <section id="menu" class="overlay">
 
 <h1><span class="sr">London Blitz</span><img src="art/london.png" alt=""><img src="art/blitz.png" alt=""></h1>
 
-<div class="menuActions"><button type="button" class="primary" id="start"><i class="play"></i><span data-t="start"></span></button><button type="button" id="help" class="secondary" data-t="help"></button></div>
+<div class="menuActions"><button type="button" class="primary" id="start"><i class="play"></i><span data-t="start"></span></button><button type="button" id="help" class="secondary" data-t="help"></button><button id="settings" class="secondary" data-t="settings"></button><button class="secondary" id="records" data-t="records"></button></div>
 <div id="difficulty"><span data-t="level"></span><button id="minus" aria-label="Decrease difficulty">−</button><output id="levelNumber">01</output><button id="plus" aria-label="Increase difficulty">+</button></div>
 </section>
-<div id="hud" hidden><div><small data-t="hits"></small><strong id="hitCount">00</strong></div><div><small data-t="time"></small><strong id="flightTime">00:00</strong></div><div id="airHud"><small data-t="air"></small><strong id="airCount">00</strong></div><span id="medalHud" class="medal" hidden><img src="art/iron-cross.webp" alt="Iron Cross"><b></b></span><button id="pause" class="secondary" data-t="pause"></button></div>
+<div id="hud" hidden><div><small data-t="hits"></small><strong id="hitCount">00</strong></div><div><small data-t="time"></small><strong id="flightTime">00:00</strong></div><div id="airHud"><small data-t="air"></small><strong id="airCount">00</strong></div><span id="medalHud" class="medal" hidden><img src="art/flight-medal.png" alt="Iron Cross"><b></b></span><button id="pause" class="secondary" data-t="pause"></button></div>
 <section class="panel" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" hidden>
 <p class="place"><i></i><span id="dialogKicker"></span></p><h2 id="dialogTitle"></h2><p id="dialogCopy"></p>
-<p id="medalReport" class="medal" hidden><img src="art/iron-cross.webp" alt=""><b></b></p><div id="stats" hidden></div><div class="menuActions"><button id="dialogPrimary" class="primary"></button><button id="dialogSecondary" class="secondary"></button></div></section>
+<div id="stats" hidden></div><p id="medalReport" class="medal" hidden><img src="art/flight-medal.png" alt=""><b></b></p><div class="menuActions"><button id="dialogPrimary" class="primary"></button><button id="dialogSecondary" class="secondary"></button></div></section>
 </main>
 <dialog id="history"><div class="historyGrid"><figure><img src="art/blitz.jpg" alt="St Paul’s Survives"><figcaption>Herbert Mason · <i>St Paul’s Survives</i> · 1940</figcaption></figure>
 <section><h2 data-t="storyTitle"></h2><p data-t="story"></p><div class="menuActions"><button class="primary" id="takeoff" data-t="takeoff"></button><button class="secondary" id="cancelStory" data-t="back"></button></div></section></div></dialog>
-<dialog id="prefs"><div class="prefHead"><h2 data-t="settings"></h2><button class="secondary" id="done" data-t="back"></button></div>
+<dialog id="ledger"><div class="prefHead"><h2 data-t="records"></h2><button id="closeLedger" class="secondary" data-t="back"></button></div><dl id="totals"></dl></dialog><dialog id="prefs"><div class="prefHead"><h2 data-t="settings"></h2><button class="secondary" id="done" data-t="back"></button></div>
 <div class="option"><b data-t="language"></b><button id="lang" class="secondary"></button></div>
 <div class="option"><b data-t="effects"></b><button id="sound" class="secondary"><span id="audioText"></span></button></div>
 <div class="option"><b data-t="music"></b><button id="scoreMusic" class="secondary"></button></div><div class="option"><b data-t="services"></b><span><a href="https://music.apple.com/" target="_blank" rel="noopener">Apple Music ↗</a> · <a href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify ↗</a></span></div>

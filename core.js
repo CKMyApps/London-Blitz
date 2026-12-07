@@ -31,7 +31,7 @@ class Flight {
     this.nextTarget=Math.max(.4,(160+lastX-(width+22))/this.speed);
   }
   get medal() {
-    const total=this.hit+this.intercepts;
+    const total=this.hit;
     if(total>=20)return 'I';
     if(total>=12)return 'II';
     if(total>=6)return 'III';
