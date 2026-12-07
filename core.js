@@ -1,0 +1,117 @@
+'use strict';
+class Flight {
+  constructor(width, level = 1, random = Math.random) {
+    this.random = random;
+    this.width = width;
+    this.level = Math.max(1, Math.min(10, level));
+    this.px = this.playerX(width);
+    this.py = 99;
+    this.speedY = 0;
+    this.speed = 45 + this.level * 1.8;
+    this.elapsed = 0;
+    this.distance = 0;
+    this.floor = 197;
+    this.bombs = [];
+    this.targets = [];
+    this.bursts = [];
+    this.flak = [];
+    this.sights = 0;
+    this.hit = 0;
+    this.intercepts = 0;
+    this.dropped = 0;
+    this.cooldown = 0;
+    this.nextTarget = 2.7;
+    this.nextFlak = 3.6;
+    this.cause = '';
+    this.events = [];
+    const firstX = Math.min(width-18,this.px+122);
+    this.spawnTarget(firstX);
+    for(let x=firstX+160;x<width-22;x+=160) this.spawnTarget(x);
+    const lastX=this.targets[this.targets.length-1].x;
+    this.nextTarget=Math.max(.4,(160+lastX-(width+22))/this.speed);
+  }
+  get medal() {
+    const total=this.hit+this.intercepts;
+    if(total>=20)return 'I';
+    if(total>=12)return 'II';
+    if(total>=6)return 'III';
+    return '';
+  }
+  playerX(w) {return Math.min(120,w*.22)}
+  resize(w) {
+    const x = this.playerX(w);
+    for (const items of [this.bombs,this.targets,this.bursts,this.flak]) {
+      for (const item of items) item.x += x-this.px;
+    }
+    this.px=x;
+    this.width=w;
+  }
+  spawnTarget(x) {this.targets.push({x,hit:false,counted:false})}
+  drop() {
+    if(this.cause || this.cooldown>0 || this.bombs.length>2) return false;
+    this.bombs.push({x:this.px+5,y:this.py+5,vy:8});
+    this.cooldown=.38;
+    this.dropped++;
+    this.events.push('drop');
+    return true;
+  }
+  finish(cause) {
+    if(this.cause) return;
+    this.cause=cause;
+    this.bursts.push({x:this.px,y:this.py,t:0,big:true});
+    this.events.push('end');
+  }
+  step(dt, axis=0) {
+    if(this.cause) return;
+    this.elapsed+=dt;
+    this.cooldown=Math.max(0,this.cooldown-dt);
+    const dx=this.speed*dt;
+    this.distance+=dx;
+    this.speedY+=(Math.max(-1,Math.min(1,axis))*70-this.speedY)*Math.min(1,dt*10);
+    this.py=Math.max(19,this.py+this.speedY*dt);
+    if(this.py+5>=this.floor){this.finish('low');return}
+    this.nextTarget-=dt;
+    if(this.nextTarget<=0){this.spawnTarget(this.width+22);this.nextTarget=2.7+this.random()*1.4}
+    for(const target of this.targets){
+      target.x-=dx;
+      if(!target.counted&&target.x<=this.width-5){target.counted=true;this.sights++}
+    }
+    for(const bomb of this.bombs){
+      bomb.vy+=120*dt;
+      bomb.y+=bomb.vy*dt;
+      const defense=this.flak.findIndex(f=>f.t+dt<2.3 &&
+        Math.hypot(f.x-dx-bomb.x,f.y-bomb.y)<(f.t<1.12?6:11));
+      if(defense>=0){
+        const [f]=this.flak.splice(defense,1);
+        bomb.spent=true;
+        this.intercepts++;
+        this.events.push('hit');
+        this.bursts.push({x:f.x-dx,y:f.y,t:0,big:true});
+        continue;
+      }
+      if(bomb.y<this.floor-2) continue;
+      bomb.spent=true;
+      const target=this.targets.find(o=>!o.hit&&Math.abs(o.x-bomb.x)<12);
+      if(target){target.hit=true;this.hit++;this.events.push('hit')}
+      else this.events.push('miss');
+      this.bursts.push({x:bomb.x,y:this.floor-2,t:0,big:Boolean(target)});
+    }
+    this.bombs=this.bombs.filter(o=>!o.spent);
+    this.targets=this.targets.filter(o=>o.x>-18);
+    this.nextFlak-=dt;
+    if(this.nextFlak<=0){
+      const near=this.random()<.62;
+      const y=near?this.py+(this.random()-.5)*25:32+this.random()*136;
+      this.flak.push({x:this.px+this.speed*(1.45+this.random()*.4),y:Math.max(23,Math.min(179,y)),t:0});
+      this.nextFlak=Math.max(.88,3.2-this.level*.13-this.elapsed*.008)+this.random()*.6;
+    }
+    for(const f of this.flak){
+      f.x-=dx;f.t+=dt;
+      if(f.t>=1.12&&f.t<2.1 && Math.hypot((f.x-this.px)*.82,f.y-this.py)<13) this.finish('flak');
+    }
+    this.flak=this.flak.filter(o=>o.t<2.3);
+    for(const b of this.bursts){b.x-=dx*.85;b.t+=dt}
+    this.bursts=this.bursts.filter(o=>o.t<.59);
+  }
+}
+if(typeof module!=='undefined') module.exports=Flight;

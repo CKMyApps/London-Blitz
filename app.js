@@ -1,0 +1,170 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const words={
+ en:{place:'London Blitz',start:'Start flight',help:'How to play',level:'Difficulty',up:'Climb',down:'Dive',drop:'Drop',best:'Best hits',hits:'Targets hit',time:'Flight time',pause:'Pause',soundOn:'Sound on',soundOff:'Sound off',helpTitle:'How to fly',helpCopy:'Hold ↑/↓ or W/S to climb or dive. Press Space to drop. On a touchscreen, use the three controls below.\n\nAim for the glowing diamonds. Blinking crosses mark incoming bursts. Your flight ends if you touch a burst or fly into the ground.',back:'Back',resume:'Resume',paused:'Flight paused',pauseCopy:'Your flight will continue from here.',menu:'Main menu',replay:'Fly again',report:'Flight report',flak:'You were shot down',low:'You flew too low',bombs:'Bombs dropped',possible:'Targets appeared',levelMinus:'Decrease difficulty',levelPlus:'Increase difficulty',lang:'Switch to Greek',ready:'Flight controls'},
+ el:{place:'London Blitz',start:'Έναρξη πτήσης',help:'Οδηγίες',level:'Δυσκολία',up:'Άνοδος',down:'Κάθοδος',drop:'Ρίψη',best:'Ρεκόρ στόχων',hits:'Εύστοχες ρίψεις',time:'Χρόνος πτήσης',pause:'Παύση',soundOn:'Ήχος ενεργός',soundOff:'Ήχος κλειστός',helpTitle:'Χειρισμός',helpCopy:'Με ↑/↓ ή W/S ανεβαίνεις και κατεβαίνεις. Πάτα Space για ρίψη. Στην οθόνη αφής χρησιμοποίησε τα τρία κουμπιά στο κάτω μέρος.\n\nΣτόχευσε τους φωτεινούς ρόμβους. Οι σταυροί που αναβοσβήνουν προειδοποιούν για εκρήξεις. Η πτήση τελειώνει αν σε πετύχει έκρηξη ή αν πέσεις στο έδαφος.',back:'Πίσω',resume:'Συνέχεια',paused:'Πτήση σε παύση',pauseCopy:'Η πτήση σου θα συνεχιστεί από αυτό το σημείο.',menu:'Κύριο μενού',replay:'Νέα πτήση',report:'Απολογισμός πτήσης',flak:'Καταρρίφθηκες',low:'Πέταξες πολύ χαμηλά',bombs:'Βόμβες που έριξες',possible:'Στόχοι που εμφανίστηκαν',levelMinus:'Μείωση δυσκολίας',levelPlus:'Αύξηση δυσκολίας',lang:'Switch to English',ready:'Χειριστήρια πτήσης'}
+};
+Object.assign(words.en,{settings:'Settings',language:'Language',effects:'Sound effects',music:'Game music',services:'Music services',on:'On',off:'Off',display:'Display',full:'Fullscreen',support:'Support the game',credits:'About & credits',storyTitle:'London under the Blitz',story:'On 29 December 1940, fires lit the sky above London. From a rooftop, Herbert Mason photographed the dome of St Paul’s rising through the smoke. For the people sheltering below, it was another night of waiting for the all-clear.',takeoff:'Take off',normal:'Standard',enter:'Enter',exit:'Exit'});
+Object.assign(words.el,{settings:'Ρυθμίσεις',language:'Γλώσσα',effects:'Ηχητικά εφέ',music:'Μουσική παιχνιδιού',services:'Υπηρεσίες μουσικής',on:'Ενεργή',off:'Κλειστή',display:'Εικόνα',full:'Πλήρης οθόνη',support:'Υποστήριξε το παιχνίδι',credits:'Πληροφορίες και συντελεστές',storyTitle:'Το Λονδίνο κάτω από τις βόμβες',story:'Τη νύχτα της 29ης Δεκεμβρίου 1940, οι φωτιές φώτισαν τον ουρανό του Λονδίνου. Από μια ταράτσα, ο Χέρμπερτ Μέισον φωτογράφισε τον τρούλο του Αγίου Παύλου να ξεπροβάλλει μέσα από τον καπνό. Στα καταφύγια, οι κάτοικοι περίμεναν να ακούσουν τη σειρήνα που θα σήμαινε τη λήξη του συναγερμού.',takeoff:'Απογείωση',normal:'Κανονική',enter:'Ενεργοποίηση',exit:'Έξοδος'});
+words.el.air='Αναχαιτίσεις';words.en.air='Intercepts';
+words.el.helpCopy+='\n\nΜε άμεσο χτύπημα καταστρέφεις και αντιαεροπορικά στον αέρα. Σε μία πτήση, επίγειοι στόχοι και αναχαιτίσεις μετρούν για το Iron Cross: III στα 6, II στα 12, I στα 20.';
+words.en.helpCopy+='\n\nA direct hit also destroys airborne flak. Ground hits and intercepts in one flight earn the Iron Cross: III at 6, II at 12, I at 20.';
+function get(key){try{return localStorage.getItem('lb.arcade.'+key)}catch{return null}}
+function put(key,v){try{localStorage.setItem('lb.arcade.'+key,String(v))}catch{}}
+let lang=get('lang')||(navigator.language.startsWith('el')?'el':'en');if(!words[lang])lang='en';
+let sound=get('sound')!=='off',best=Math.max(0,Number(get('best'))||0);
+let mode='title',flight=null,difficulty=1;
+let sfx=null,runClock=0,prev=0,acc=0,crashClock=0;
+const held={up:new Set(),down:new Set()};
+const t=k=>words[lang][k];
+const pad=n=>String(n).padStart(2,'0');
+const formatTime=n=>pad(Math.floor(n/60))+':'+pad(Math.floor(n%60));
+function activateAudio(){
+  if(!sound&&!musicEnabled)return;
+  try{if(!sfx){const C=window.AudioContext||window.webkitAudioContext;if(C)sfx=new C()}if(sfx?.state==='suspended')sfx.resume().catch(()=>{})}catch{}
+}
+function tone(frequency,to,duration,wave='triangle',vol=.04,delay=0,musicNote=false){
+  if((musicNote?!musicEnabled:!sound)||sfx?.state!=='running')return;
+  const at=sfx.currentTime+delay,o=sfx.createOscillator(),gain=sfx.createGain();
+  o.type=wave;o.frequency.setValueAtTime(frequency,at);o.frequency.exponentialRampToValueAtTime(to,at+duration);
+  gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(vol,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+  o.connect(gain);gain.connect(sfx.destination);o.start(at);o.stop(at+duration+.02);
+}
+function playCue(event){
+  if(event==='start'){tone(277,392,.12);tone(392,494,.17,'triangle',.04,.10)}
+  if(event==='drop')tone(540,110,.24,'triangle',.043);
+  if(event==='miss')tone(76,42,.12,'sawtooth',.025);
+  if(event==='hit'){tone(104,47,.23,'sawtooth',.055);tone(659,880,.1,'triangle',.038,.08)}
+  if(event==='end')tone(175,33,.5,'sawtooth',.06);
+}
+function clearHeld(){for(const set of Object.values(held))set.clear();for(const id of ['up','down','drop'])$(id).classList.remove('held')}
+function layoutMode(){
+  $('stage').dataset.mode=mode;
+  $('menu').hidden=mode!=='title';
+  $('hud').hidden=mode!=='playing';
+  $('dialog').hidden=!['report','help','paused'].includes(mode);
+  for(const id of ['up','down','drop'])$(id).setAttribute('aria-disabled',mode==='playing'?'false':'true');
+  if(!$('dialog').hidden)renderDialog();
+}
+function switchMode(next){mode=next;clearHeld();acc=0;layoutMode()}
+function renderLanguage(){
+  document.documentElement.lang=lang;for(const id of ['up','down'])$(id).setAttribute('aria-label',t(id));
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  $('audioText').textContent=t(sound?'soundOn':'soundOff');$('sound').setAttribute('aria-pressed',String(sound));
+  $('lang').textContent=lang==='en'?'ΕΛ':'EN';$('lang').setAttribute('aria-label',t('lang'));
+  $('minus').setAttribute('aria-label',t('levelMinus'));$('plus').setAttribute('aria-label',t('levelPlus'));
+  $('best').textContent=pad(best);layoutMode();
+}
+function renderDialog(){
+  const report=mode==='report',pause=mode==='paused',help=mode==='help';
+  $('dialogKicker').textContent=report?t('report'):t('place');
+  $('dialogTitle').textContent=t(report?flight.cause:pause?'paused':'helpTitle');
+  $('dialogCopy').hidden=report;
+  $('dialogCopy').textContent=t(pause?'pauseCopy':'helpCopy');
+  $('medalReport').hidden=!report||!flight.medal;
+  if(report&&flight.medal)$('medalReport').querySelector('b').textContent='Iron Cross '+flight.medal;
+  $('stats').hidden=!report;$('stats').replaceChildren();
+  if(report){
+    for(const [k,val] of [['hits',flight.hit],['air',flight.intercepts],['possible',flight.sights],['bombs',flight.dropped],['time',formatTime(flight.elapsed)]]){
+      const box=document.createElement('div'),label=document.createElement('small'),n=document.createElement('b');
+      label.textContent=t(k);n.textContent=val;box.append(label,n);$('stats').append(box);
+    }
+  }
+  $('dialogPrimary').textContent=t(report?'replay':pause?'resume':'back');
+  $('dialogSecondary').hidden=help;$('dialogSecondary').textContent=t('menu');
+}
+function updateLevel(change){difficulty=clamp(1,difficulty+change,10);$('levelNumber').textContent=pad(difficulty);$('minus').disabled=difficulty===1;$('plus').disabled=difficulty===10}
+function resize(){
+  const b=$('stage').getBoundingClientRect();
+  const w=Math.max(175,Math.round(232*b.width/Math.max(1,b.height)));
+  if(canvas.width!==w||canvas.height!==232){canvas.width=w;canvas.height=232;if(flight)flight.resize(w)}
+}
+function home(){flight=null;switchMode('title');$('start').focus({preventScroll:true})}
+function start(){
+  activateAudio();playCue('start');resize();
+  flight=new Flight(canvas.width,difficulty);crashClock=0;switchMode('playing');updateHud();document.activeElement?.blur();
+}
+function pauseGame(){if(mode!=='playing'||flight.cause)return;switchMode('paused');$('dialogPrimary').focus({preventScroll:true})}
+function resume(){switchMode('playing');document.activeElement?.blur();activateAudio()}
+function report(){
+  best=Math.max(best,flight.hit);put('best',best);$('best').textContent=pad(best);switchMode('report');$('dialogPrimary').focus({preventScroll:true});
+}
+function updateHud(){ $('airCount').textContent=pad(flight.intercepts);
+  $('medalHud').hidden=!flight.medal;
+  $('medalHud').querySelector('b').textContent=flight.medal;
+  $('hitCount').textContent=pad(flight.hit);$('flightTime').textContent=formatTime(flight.elapsed)}
+function dropBomb(){if(mode==='playing'){activateAudio();flight.drop()}}
+$('start').onclick=showHistory;$('help').onclick=()=>{switchMode('help');$('dialogPrimary').focus()};
+$('dialogPrimary').onclick=()=>{if(mode==='report')showHistory();else if(mode==='paused')resume();else home()};
+$('dialogSecondary').onclick=home;$('pause').onclick=pauseGame;
+$('minus').onclick=()=>updateLevel(-1);$('plus').onclick=()=>updateLevel(1);
+$('lang').onclick=()=>{lang=lang==='en'?'el':'en';put('lang',lang);renderLanguage();prefLabels()};
+$('sound').onclick=()=>{sound=!sound;put('sound',sound?'on':'off');if(sound){activateAudio();tone(466,587,.12)}renderLanguage()};
+for(const id of ['up','down','drop']){
+  const btn=$(id);
+  btn.onpointerdown=e=>{
+    if(mode!=='playing')return;
+    e.preventDefault();btn.setPointerCapture(e.pointerId);btn.classList.add('held');
+    if(id==='drop')dropBomb();else held[id].add(e.pointerId);
+  };
+  const release=e=>{if(id!=='drop')held[id].delete(e.pointerId);if(id==='drop'||held[id].size===0)btn.classList.remove('held')};
+  btn.onpointerup=release;btn.onpointercancel=release;btn.onlostpointercapture=release;
+  btn.onclick=e=>{if(e.detail===0&&mode==='playing'){if(id==='drop')dropBomb();else{held[id].add('assist');setTimeout(()=>held[id].delete('assist'),150)}}};
+}
+const flightKeys={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'drop'};
+window.addEventListener('keydown',e=>{
+  if($('history').open||$('prefs').open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.code==='Escape'||e.code==='KeyP'){if(e.repeat)return;if(mode==='playing')pauseGame();else if(mode==='paused')resume();else if(mode==='help')home();return}
+  if(mode!=='playing')return;
+  if(flightKeys[e.code]){
+    e.preventDefault();if(e.repeat)return;
+    const id=flightKeys[e.code];
+    $(id).classList.add('held');
+    if(id==='drop')dropBomb();else held[id].add(e.code);
+  }
+});
+window.addEventListener('keyup',e=>{const id=flightKeys[e.code];if(!id)return;if(id!=='drop')held[id].delete(e.code);if(id==='drop'||held[id].size===0)$(id).classList.remove('held')});
+window.addEventListener('blur',()=>{clearHeld();pauseGame()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearHeld();pauseGame()}prev=0});
+function frame(ts){
+  const dt=prev?Math.min((ts-prev)/1000,.08):0;prev=ts;
+  if(mode==='playing'){
+    runClock+=dt;musicTick();
+    if(!flight.cause){
+      acc+=dt;
+      while(acc>=1/120&&!flight.cause){flight.step(1/120,Number(held.down.size>0)-Number(held.up.size>0));acc-=1/120}
+      for(const event of flight.events)playCue(event);flight.events.length=0;
+    }else{
+      crashClock+=dt;
+      for(const b of flight.bursts)b.t=Math.min(.54,b.t+dt);
+      if(crashClock>.62)report();
+    }
+    updateHud();
+  }else if(mode==='title'||mode==='help')runClock+=dt;
+  scene(runClock,flight,mode);requestAnimationFrame(frame);
+}
+let musicEnabled=get('music')==='on',noteIndex=0,nextNote=0;
+$('scoreMusic').onclick=()=>{musicEnabled=!musicEnabled;put('music',musicEnabled?'on':'off');activateAudio();prefLabels()};
+function musicTick(){
+  if(!musicEnabled||mode!=='playing'||flight.cause||!sfx||sfx.state!=='running'||sfx.currentTime<nextNote)return;
+  const scale=[146.83,220,261.63,196,164.81,220,174.61,196];
+  const f=scale[noteIndex++%scale.length];tone(f,f,.64,'sine',.025,0,true);nextNote=sfx.currentTime+.78;
+}
+function showHistory(){ $('history').showModal();$('takeoff').focus() }
+$('takeoff').onclick=()=>{$('history').close();start()};
+$('cancelStory').onclick=()=>$('history').close();
+function prefLabels(){
+  $('scoreMusic').textContent=t(musicEnabled?'on':'off');
+  const enabled=get('crt')==='on';
+  document.body.classList.toggle('crt',enabled);
+  $('crt').textContent=enabled?'CRT':t('normal');
+  $('fullRow').hidden=!document.documentElement.requestFullscreen || !document.fullscreenEnabled;
+  $('full').textContent=t(document.fullscreenElement?'exit':'enter');
+}
+$('settings').onclick=()=>{if(mode==='playing'){if(flight.cause)return;pauseGame()}prefLabels();$('prefs').showModal()};
+$('done').onclick=()=>$('prefs').close();
+$('crt').onclick=()=>{put('crt',get('crt')==='on'?'off':'on');prefLabels()};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}prefLabels()};
+document.addEventListener('fullscreenchange',prefLabels);
+prefLabels();
+new ResizeObserver(resize).observe($('stage'));resize();updateLevel(0);renderLanguage();requestAnimationFrame(frame);
