@@ -47,7 +47,8 @@
   }, {once:true});
 })();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101d29"><title>London Blitz · CK My Apps</title><link rel="icon" sizes="32x32" href="icons/icon-32.png"><link rel="icon" sizes="16x16" href="icons/icon-16.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="London Blitz"><link rel="stylesheet" href="style.css"></head>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101d29"><title>London Blitz · CK My Apps</title><link rel="icon" sizes="32x32" href="icons/icon-32.png"><link rel="icon" sizes="16x16" href="icons/icon-16.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="London Blitz"><link rel="stylesheet" href="style.css"><meta name="apple-mobile-web-app-capable" content="yes">
+</head>
 <body><div id="shell">
 <header><div class="brand"><img class="brandLogo" src="art/ckmyapps-logo.png" alt=""><span><b>CK MY APPS</b></span></div>
 </header>
@@ -80,4 +81,11 @@
 </div><script src="core.js"></script><script src="scene.js"></script><script src="app.js"></script><!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"9d9104cbb1cb4f1a93ffa1e0dade2a8f"}'></script>
 <!-- End Cloudflare Web Analytics -->
+<script>
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
+  }, { once: true });
+}
+</script>
 </body></html>
