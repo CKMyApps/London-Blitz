@@ -2,7 +2,7 @@
 'use strict';
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = "ckmyapps-pwa-london-blitz-" + SCOPE.pathname + ':';
-const CACHE = CACHE_PREFIX + "v1-5b6b09a7d015";
+const CACHE = CACHE_PREFIX + "v2-5b6b09a7d015";
 const SHELL = new URL('index.html', SCOPE).href;
 const STATIC = new Set(["index.html","manifest.webmanifest","icons/icon-32.png","icons/icon-16.png","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","style.css","core.js","scene.js","app.js","art/ckmyapps-logo.png","art/london.png","art/blitz.png","art/flight-medal.png","art/blitz.jpg","art/city.png","art/cloud0.png","art/cloud1.png","art/cloud2.png","art/icon.png","art/plane.png","art/iron-cross.webp"].map(p => new URL(p, SCOPE).href));
 self.addEventListener('install', event => {

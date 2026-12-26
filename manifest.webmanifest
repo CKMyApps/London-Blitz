@@ -1,7 +1,7 @@
 {
   "name": "London Blitz",
   "short_name": "London Blitz",
-  "id": "./",
+
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
