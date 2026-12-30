@@ -128,6 +128,44 @@ function drawRiver(W,moonX,dist,time,weather){
   for(let i=-1;i<Math.ceil(W/17)+1;i++){const x=i*17-side%17;fill(x,210,12,1,'#30424b');fill(x+6,223,10,1,'#263743');}
   for(let i=0;i<Math.ceil(W/72)+2;i++){const x=i*72-side%72;fill(x,193,2,7,'#25333b');fill(x-1,192,4,1,'#a4a191')}
 }
+// Pixel silhouette with a pale outline. The right interior is truly empty
+// for half hearts so the sky remains visible through it.
+const repairHeartMask=[
+ '  ####   ####  ',
+ ' ###### ###### ',
+ '###############',
+ '###############',
+ '###############',
+ ' ############# ',
+ '  ###########  ',
+ '   #########   ',
+ '    #######    ',
+ '     #####     ',
+ '      ###      ',
+ '       #       '
+];
+function drawRepairHeart(h){
+  const px=Math.round(h.x)-7,py=Math.round(h.y)-6;
+  const has=(x,y)=>repairHeartMask[y]?.[x]==='#';
+  // Paint just the outside border; the open half retains the scene underneath.
+  for(let y=-1;y<=repairHeartMask.length;y++)for(let x=-1;x<=15;x++){
+    if(!has(x,y)&&(has(x-1,y)||has(x+1,y)||has(x,y-1)||has(x,y+1)))fill(px+x,py+y,1,1,'#321c2a');
+  }
+  for(let y=0;y<repairHeartMask.length;y++)for(let x=0;x<15;x++){
+    if(!has(x,y))continue;
+    const edge=!has(x-1,y)||!has(x+1,y)||!has(x,y-1)||!has(x,y+1);
+    if(edge)fill(px+x,py+y,1,1,'#ffe1d8');
+    else if(!h.half||x<=7)fill(px+x,py+y,1,1,y<4&&x<5?'#ff8c8b':'#db374c');
+  }
+}
+function drawRepairFeedback(flight){
+  const effect=flight.repairEffect;if(!effect||flight.cause)return;
+  const a=1-effect.t/1.15;
+  ctx.save();ctx.globalAlpha=a;ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.textBaseline='bottom';
+  const x=Math.round(flight.px),y=Math.round(flight.py-13-effect.t*12);
+  ctx.lineWidth=2;ctx.strokeStyle='#26312d';ctx.strokeText('+'+effect.amount+'%',x,y);
+  ctx.fillStyle='#b9f7b4';ctx.fillText('+'+effect.amount+'%',x,y);ctx.restore();
+}
 function scene(time,flight,mode,interpolation=1,skin='standard'){
   const W=canvas.width,H=canvas.height,title=mode==='title'||mode==='help',portrait=W<280;
   const dist=title?time*4:flight?.distance||0;
@@ -179,6 +217,7 @@ function scene(time,flight,mode,interpolation=1,skin='standard'){
       fill(f.x-3,f.y-2,6,5,'#df945f');fill(f.x-1,f.y-1,2,2,'#ffdeb0');
     }
   }
+  for(const h of flight.hearts)drawRepairHeart(h);
   for(const b of flight.bombs){fill(b.x-1,b.y-4,3,6,'#d6c8a3');fill(b.x-2,b.y-5,5,2,'#7c8b8d')}
   for(const p of flight.smoke){
     const r=2+p.t*4;ctx.globalAlpha=(1-p.t/1.1)*.65;
@@ -191,6 +230,7 @@ function scene(time,flight,mode,interpolation=1,skin='standard'){
     const vy=flight.prevSpeedY+(flight.speedY-flight.prevSpeedY)*interpolation;
     const alpha=flight.protection>0?.7+.3*Math.sin(time*27):1;
     drawAircraft(flight.px,y,44,20,time,flight.skin,vy*.002,alpha);
+    drawRepairFeedback(flight);
   }
   for(const b of flight.bursts){
     const progress=b.t/.59,fade=clamp(0,1-progress,1);

@@ -16,6 +16,9 @@ class Flight {
     this.score = 0;
     this.smoke = [];
     this.smokeClock = 0;
+    this.hearts = [];
+    this.nextRepair = 24+this.random()*8;
+    this.repairEffect = null;
     this.skin = "standard";
     this.speed = 45 + this.level * 1.8;
     this.elapsed = 0;
@@ -64,10 +67,42 @@ class Flight {
     if(!this.health)this.finish('flak');
     return true;
   }
+  // Rare, independent arcade pickups. A pickup never changes score or streak.
+  spawnRepair() {
+    if(this.hearts.length||this.cause)return;
+    const half=this.random()<.45;
+    this.hearts.push({x:this.width+12,y:64+this.random()*83,half,amount:half?17:34});
+    this.nextRepair=28+this.random()*14;
+  }
+  restore(amount) {
+    if(this.cause||!Number.isFinite(amount)||amount<=0)return 0;
+    const healed=Math.min(amount,100-this.health);
+    if(healed<=0)return 0;
+    this.health+=healed;
+    this.repairEffect={amount:healed,t:0};
+    this.events.push('repair');
+    return healed;
+  }
+  stepRepairs(dt,dx) {
+    if(this.repairEffect){
+      this.repairEffect.t+=dt;
+      if(this.repairEffect.t>=1.15)this.repairEffect=null;
+    }
+    this.nextRepair-=dt;
+    if(this.nextRepair<=0&&!this.hearts.length)this.spawnRepair();
+    for(const h of this.hearts){
+      h.x-=dx;
+      // The forgiving pickup zone matches the visible aircraft and heart.
+      if(Math.abs(h.x-this.px)<=25&&Math.abs(h.y-this.py)<=13){
+        this.restore(h.amount);h.collected=true;
+      }
+    }
+    this.hearts=this.hearts.filter(h=>!h.collected&&h.x>-12);
+  }
   playerX(w) {return Math.min(120,w*.22)}
   resize(w) {
     const x = this.playerX(w);
-    for (const items of [this.bombs,this.targets,this.bursts,this.flak,this.smoke]) {
+    for (const items of [this.bombs,this.targets,this.bursts,this.flak,this.smoke,this.hearts]) {
       for (const item of items) item.x += x-this.px;
     }
     this.px=x;
@@ -109,6 +144,7 @@ class Flight {
       this.smokeClock=this.health<40?.075:.15;
     }
     if(this.py+5>=this.floor){this.finish('low');return}
+    this.stepRepairs(dt,dx);
     this.nextTarget-=dt;
     if(this.nextTarget<=0){this.spawnTarget(this.width+22);this.nextTarget=2.7+this.random()*1.4}
     for(const target of this.targets){

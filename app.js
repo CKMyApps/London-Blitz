@@ -13,10 +13,12 @@ Object.assign(words.el,{records:'Στατιστικά',runs:'Ολοκληρωμ�
 Object.assign(words.en,{records:'Statistics',runs:'Completed flights',bestGround:'Best ground hits',ground:'Ground targets hit'});
 Object.assign(words.en,{aircraft:'Aircraft',altitude:'Altitude',capacity:'Hull',combo:'Streak',score:'Score',bestCombo:'Best streak',bestScore:'Best score',longest:'Longest flight',vibration:'Vibration',vibrationUnavailable:'Unavailable on this browser',clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',standard:'Classic',silver:'Silver',midnight:'Midnight',olive:'Olive',selected:'Selected',selectSkin:'Select',locked:'Locked',unlockSilver:'Complete 3 flights',unlockMidnight:'Survive 60 seconds in one flight',unlockOlive:'Reach a streak of 5',unlocked:'New aircraft appearance unlocked',totalScore:'Total score',donateSkin:'Donate via PayPal',donateSkinNote:'Optional donation. Free unlock through play.'});
 Object.assign(words.el,{aircraft:'Αεροσκάφη',altitude:'Υψόμετρο',capacity:'Αντοχή',combo:'Σερί',score:'Σκορ',bestCombo:'Ρεκόρ σερί',bestScore:'Ρεκόρ σκορ',longest:'Μεγαλύτερη πτήση',vibration:'Δόνηση',vibrationUnavailable:'Δεν υποστηρίζεται από τον browser',clear:'Αίθριος',cloudy:'Συννεφιά',fog:'Ομίχλη',rain:'Βροχή',standard:'Κλασικό',silver:'Ασημί',midnight:'Μεσονύκτιο',olive:'Λαδί',selected:'Επιλεγμένο',selectSkin:'Επιλογή',locked:'Κλειδωμένο',unlockSilver:'Ολοκλήρωσε 3 πτήσεις',unlockMidnight:'Πέταξε 60 δευτερόλεπτα σε μία πτήση',unlockOlive:'Πέτυχε σερί 5 επιτυχιών',unlocked:'Ξεκλειδώθηκε νέα εμφάνιση',totalScore:'Συνολικό σκορ',donateSkin:'Δωρεά μέσω PayPal',donateSkinNote:'Προαιρετική δωρεά. Δωρεάν ξεκλείδωμα παίζοντας.'});
-words.en.helpCopy=words.en.helpCopy.replace('Your flight ends if you touch a burst or fly into the ground.','Bursts damage the hull. Three separate damaging hits end a flight; touching the ground ends it immediately.');
-words.el.helpCopy=words.el.helpCopy.replace('Η πτήση τελειώνει αν σε πετύχει έκρηξη ή αν πέσεις στο έδαφος.','Οι εκρήξεις μειώνουν την αντοχή. Τρία ξεχωριστά χτυπήματα τερματίζουν την πτήση, ενώ η σύγκρουση με το έδαφος την τερματίζει αμέσως.');
+words.en.helpCopy=words.en.helpCopy.replace('Your flight ends if you touch a burst or fly into the ground.','Damage reduces hull integrity by 34 percentage points. A flight ends when integrity reaches 0% or the aircraft touches the ground.');
+words.el.helpCopy=words.el.helpCopy.replace('Η πτήση τελειώνει αν σε πετύχει έκρηξη ή αν πέσεις στο έδαφος.','Κάθε ζημιά μειώνει την αντοχή κατά 34 ποσοστιαίες μονάδες. Η πτήση τελειώνει όταν η αντοχή μηδενιστεί ή το αεροσκάφος ακουμπήσει στο έδαφος.');
 words.en.helpCopy+='\n\nAltitude is shown in arcade units. Consecutive successful actions earn increasing score bonuses; misses or damage reset the streak. Unlock new aircraft colours through Statistics milestones, then select them in Aircraft. Weather changes during flight. Vibration is optional on supported browsers.';
 words.el.helpCopy+='\n\nΤο υψόμετρο εμφανίζεται σε μονάδες του παιχνιδιού. Οι συνεχόμενες επιτυχίες αυξάνουν το μπόνους σκορ. Αστοχία ή ζημιά μηδενίζει το σερί. Ξεκλείδωσε εμφανίσεις μέσω επιτευγμάτων και επίλεξέ τες στα Αεροσκάφη. Ο καιρός αλλάζει κατά την πτήση. Η δόνηση είναι προαιρετική σε συμβατούς browsers.';
+words.en.helpCopy+='\n\nFly through an occasional red heart to repair the aircraft: a full heart restores 34%, and a half-red, half-empty heart restores 17%. Hull integrity never exceeds 100%.';
+words.el.helpCopy+='\n\nΠέρασε μέσα από τις καρδιές που εμφανίζονται αραιά στον αέρα για επισκευή. Η ολόκληρη επαναφέρει 34% αντοχή, η μισή κόκκινη και μισή κενή επαναφέρει 17%. Η αντοχή δεν ξεπερνά το 100%.';
 function get(key){try{return localStorage.getItem('lb.arcade.'+key)}catch{return null}}
 function put(key,v){try{localStorage.setItem('lb.arcade.'+key,String(v))}catch{}}
 let lang=get('lang')||(navigator.language.startsWith('el')?'el':'en');if(!words[lang])lang='en';
@@ -79,6 +81,7 @@ function playCue(event){
   if(event==='damage'){tone(135,57,.19,'sawtooth',.045);vibrate(80)}
   if(event==='hit')vibrate(25);
   if(event==='combo')tone(880,1046,.09,'triangle',.025);
+  if(event==='repair'){tone(523,659,.10,'sine',.035);tone(659,880,.15,'triangle',.028,.1);vibrate(35)}
 }
 function clearHeld(){for(const set of Object.values(held))set.clear();for(const id of ['up','down','drop'])$(id).classList.remove('held')}
 function layoutMode(){
