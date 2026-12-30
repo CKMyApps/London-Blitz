@@ -167,8 +167,9 @@ $('records').onclick=()=>{
   $('ledger').showModal();
 };
 $('closeLedger').onclick=()=>$('ledger').close();
-$('aircraft').onclick=()=>{renderHangar();$('hangar').showModal()};
+$('aircraft').onclick=()=>{renderHangar();$('prefs').close();$('hangar').showModal();$('closeHangar').focus()};
 $('closeHangar').onclick=()=>$('hangar').close();
+$('hangar').addEventListener('close',()=>{if(!$('prefs').open){prefLabels();$('prefs').showModal();$('aircraft').focus()}});
 art.plane.addEventListener('load',()=>{if($('hangar').open)renderHangar()});
 
 $('start').onclick=showHistory;$('help').onclick=()=>{switchMode('help');$('dialogPrimary').focus()};
@@ -232,6 +233,7 @@ $('takeoff').onclick=()=>{$('history').close();start()};
 $('cancelStory').onclick=()=>$('history').close();
 $('vibration').onclick=()=>{if(!canVibrate)return;vibration=!vibration;put('vibration',vibration?'on':'off');if(vibration)vibrate(35);prefLabels()};
 function prefLabels(){
+  $('aircraft').textContent=t(selectedSkin)+' ›';$('aircraft').setAttribute('aria-label',t('aircraft')+' — '+t(selectedSkin));
   $('vibration').textContent=t(vibration&&canVibrate?'on':'off');$('vibration').disabled=!canVibrate;
   $('vibration').setAttribute('aria-pressed',String(vibration&&canVibrate));$('vibrationHint').textContent=canVibrate?'':t('vibrationUnavailable');
   $('scoreMusic').textContent=t(musicEnabled?'on':'off');
