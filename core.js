@@ -42,9 +42,9 @@ class Flight {
   }
   get medal() {
     const total=this.hit;
-    if(total>=20)return 'I';
-    if(total>=12)return 'II';
-    if(total>=6)return 'III';
+    if(total>=30)return 'I';
+    if(total>=17)return 'II';
+    if(total>=10)return 'III';
     return '';
   }
   get altitude() {return Math.max(0,Math.round(this.floor-this.py-5))}
