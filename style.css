@@ -22,3 +22,42 @@ dialog{color:var(--paper);background:#162632;border:1px solid #68747a;border-top
 
 /* Flight controls are only visible during active gameplay. */
 #stage:not([data-mode="playing"]) ~ footer { display: none; }
+
+/* Instrument panel and aircraft selection. */
+#hud{top:7px;left:2%;right:2%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) auto;gap:8px;align-items:start;padding:8px 10px;background:#0c1929c7;border:1px solid #6377807d;border-radius:4px;font-variant-numeric:tabular-nums;z-index:1}
+#hud>div{min-width:0}
+#hud small{font-size:clamp(7px,1vw,10px);letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+#hud strong{font-size:clamp(13px,2vw,22px)}
+#hud .hudValue{display:flex;align-items:center;gap:4px}
+#hud .medal{font-size:10px;gap:2px}
+#hud .medal img{width:17px;height:17px}
+#healthMeter{display:block;width:min(100%,72px);height:7px;accent-color:#a8ce9a}
+#hud .hudActions{justify-self:end;text-align:center}
+#hud #pause{margin:0;min-height:27px;padding:0 7px;font-size:12px}
+#weatherLabel{margin-top:3px;color:#c0d4e0}
+#skinChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.aircraftCard{padding:10px;display:flex;align-items:center;flex-direction:column;gap:7px;border:1px solid #52616c;background:#20303e;min-width:0;text-align:center}
+.aircraftCard canvas{width:100%;max-width:170px;image-rendering:pixelated;background:#142332}
+.aircraftCard small{min-height:2.6em;color:#aebcc3;font-size:12px}
+.aircraftCard button{width:100%;min-height:34px;padding:0 6px;font-size:12px;margin-top:auto}
+#vibrationHint{display:block;color:#aebcc3;font-size:12px}
+#unlockReport{border:1px solid #bd9b64;padding:7px 10px;color:#f5d797;font-weight:700}
+@media(max-width:690px) and (orientation:portrait){
+ #hud{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px 6px}
+ #hud strong{font-size:14px}
+ #hud small{font-size:9px}
+ #hud .hudActions{justify-self:stretch}
+ #hud #pause{min-height:22px}
+ #hud .medal img{width:12px;height:12px}
+}
+@media(max-height:570px) and (orientation:landscape){
+ #hud{top:3px;padding:3px 6px;gap:4px}
+ #hud strong{font-size:13px}
+ #hud small{font-size:8px}
+ #hud #pause{min-height:22px}
+ #hud .medal img{width:13px;height:13px}
+}
+@media(max-width:400px){.aircraftCard{padding:7px}}
+.aircraftCard .skinDonate{display:flex;align-items:center;justify-content:center;width:100%;min-height:34px;padding:5px 6px;background:#dca15e;border-color:#f4c488;color:#182630;text-decoration:none;font-size:12px}
+.aircraftCard .skinDonate:hover{background:#ffd08a}
+.aircraftCard .donateNote{min-height:0;color:#e4c79f;font-size:11px}

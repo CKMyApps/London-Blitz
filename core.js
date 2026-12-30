@@ -7,6 +7,16 @@ class Flight {
     this.px = this.playerX(width);
     this.py = 99;
     this.speedY = 0;
+    this.prevY = this.py;
+    this.prevSpeedY = 0;
+    this.health = 100;
+    this.protection = 0;
+    this.combo = 0;
+    this.bestCombo = 0;
+    this.score = 0;
+    this.smoke = [];
+    this.smokeClock = 0;
+    this.skin = "standard";
     this.speed = 45 + this.level * 1.8;
     this.elapsed = 0;
     this.distance = 0;
@@ -37,10 +47,27 @@ class Flight {
     if(total>=6)return 'III';
     return '';
   }
+  get altitude() {return Math.max(0,Math.round(this.floor-this.py-5))}
+  awardHit() {
+    this.combo++;
+    this.bestCombo=Math.max(this.bestCombo,this.combo);
+    this.score+=100+Math.min(this.combo-1,4)*50;
+    this.events.push('hit');
+    if(this.combo>1)this.events.push('combo');
+  }
+  damage() {
+    if(this.cause||this.protection>0)return false;
+    this.health=Math.max(0,this.health-34);
+    this.combo=0;this.protection=1.35;
+    this.bursts.push({x:this.px,y:this.py,t:0,big:false,damage:true});
+    this.events.push('damage');
+    if(!this.health)this.finish('flak');
+    return true;
+  }
   playerX(w) {return Math.min(120,w*.22)}
   resize(w) {
     const x = this.playerX(w);
-    for (const items of [this.bombs,this.targets,this.bursts,this.flak]) {
+    for (const items of [this.bombs,this.targets,this.bursts,this.flak,this.smoke]) {
       for (const item of items) item.x += x-this.px;
     }
     this.px=x;
@@ -57,6 +84,7 @@ class Flight {
   }
   finish(cause) {
     if(this.cause) return;
+    this.health=0;
     this.cause=cause;
     this.bursts.push({x:this.px,y:this.py,t:0,big:true});
     this.events.push('end');
@@ -64,11 +92,22 @@ class Flight {
   step(dt, axis=0) {
     if(this.cause) return;
     this.elapsed+=dt;
+    this.prevY=this.py;this.prevSpeedY=this.speedY;
+    this.protection=Math.max(0,this.protection-dt);
     this.cooldown=Math.max(0,this.cooldown-dt);
     const dx=this.speed*dt;
     this.distance+=dx;
-    this.speedY+=(Math.max(-1,Math.min(1,axis))*70-this.speedY)*Math.min(1,dt*10);
+    const desired=Math.max(-1,Math.min(1,axis))*70;
+    this.speedY+=(desired-this.speedY)*(1-Math.exp(-dt*7));
     this.py=Math.max(19,this.py+this.speedY*dt);
+    if(this.py===19&&this.speedY<0)this.speedY=0;
+    for(const p of this.smoke){p.x-=dx*.9;p.t+=dt;}
+    this.smoke=this.smoke.filter(p=>p.t<1.1);
+    this.smokeClock-=dt;
+    if(this.health<100&&this.smokeClock<=0){
+      this.smoke.push({x:this.px-12,y:this.py+1,t:0});
+      this.smokeClock=this.health<40?.075:.15;
+    }
     if(this.py+5>=this.floor){this.finish('low');return}
     this.nextTarget-=dt;
     if(this.nextTarget<=0){this.spawnTarget(this.width+22);this.nextTarget=2.7+this.random()*1.4}
@@ -85,15 +124,15 @@ class Flight {
         const [f]=this.flak.splice(defense,1);
         bomb.spent=true;
         this.intercepts++;
-        this.events.push('hit');
+        this.awardHit();
         this.bursts.push({x:f.x-dx,y:f.y,t:0,big:true});
         continue;
       }
       if(bomb.y<this.floor-2) continue;
       bomb.spent=true;
       const target=this.targets.find(o=>!o.hit&&Math.abs(o.x-bomb.x)<12);
-      if(target){target.hit=true;this.hit++;this.events.push('hit')}
-      else this.events.push('miss');
+      if(target){target.hit=true;this.hit++;this.awardHit()}
+      else {this.combo=0;this.events.push('miss')}
       this.bursts.push({x:bomb.x,y:this.floor-2,t:0,big:Boolean(target)});
     }
     this.bombs=this.bombs.filter(o=>!o.spent);
@@ -107,7 +146,7 @@ class Flight {
     }
     for(const f of this.flak){
       f.x-=dx;f.t+=dt;
-      if(f.t>=1.12&&f.t<2.1 && Math.hypot((f.x-this.px)*.82,f.y-this.py)<13) this.finish('flak');
+      if(!f.damageApplied&&f.t>=1.12&&f.t<2.1&&Math.hypot((f.x-this.px)*.82,f.y-this.py)<13){f.damageApplied=true;this.damage()}
     }
     this.flak=this.flak.filter(o=>o.t<2.3);
     for(const b of this.bursts){b.x-=dx*.85;b.t+=dt}

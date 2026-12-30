@@ -11,11 +11,49 @@ words.el.helpCopy+='\n\nΜε άμεσο χτύπημα καταστρέφεις 
 words.en.helpCopy+='\n\nA direct hit also destroys airborne flak. Ground hits alone in one flight earn the Iron Cross: III at 6, II at 12, I at 20.';
 Object.assign(words.el,{records:'Στατιστικά',runs:'Ολοκληρωμένες πτήσεις',bestGround:'Ρεκόρ επίγειων στόχων',ground:'Επίγειοι στόχοι'});
 Object.assign(words.en,{records:'Statistics',runs:'Completed flights',bestGround:'Best ground hits',ground:'Ground targets hit'});
+Object.assign(words.en,{aircraft:'Aircraft',altitude:'Altitude',capacity:'Hull',combo:'Streak',score:'Score',bestCombo:'Best streak',bestScore:'Best score',longest:'Longest flight',vibration:'Vibration',vibrationUnavailable:'Unavailable on this browser',clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',standard:'Classic',silver:'Silver',midnight:'Midnight',olive:'Olive',selected:'Selected',selectSkin:'Select',locked:'Locked',unlockSilver:'Complete 3 flights',unlockMidnight:'Survive 60 seconds in one flight',unlockOlive:'Reach a streak of 5',unlocked:'New aircraft appearance unlocked',totalScore:'Total score',donateSkin:'Donate via PayPal',donateSkinNote:'Optional donation. Free unlock through play.'});
+Object.assign(words.el,{aircraft:'Αεροσκάφη',altitude:'Υψόμετρο',capacity:'Αντοχή',combo:'Σερί',score:'Σκορ',bestCombo:'Ρεκόρ σερί',bestScore:'Ρεκόρ σκορ',longest:'Μεγαλύτερη πτήση',vibration:'Δόνηση',vibrationUnavailable:'Δεν υποστηρίζεται από τον browser',clear:'Αίθριος',cloudy:'Συννεφιά',fog:'Ομίχλη',rain:'Βροχή',standard:'Κλασικό',silver:'Ασημί',midnight:'Μεσονύκτιο',olive:'Λαδί',selected:'Επιλεγμένο',selectSkin:'Επιλογή',locked:'Κλειδωμένο',unlockSilver:'Ολοκλήρωσε 3 πτήσεις',unlockMidnight:'Πέταξε 60 δευτερόλεπτα σε μία πτήση',unlockOlive:'Πέτυχε σερί 5 επιτυχιών',unlocked:'Ξεκλειδώθηκε νέα εμφάνιση',totalScore:'Συνολικό σκορ',donateSkin:'Δωρεά μέσω PayPal',donateSkinNote:'Προαιρετική δωρεά. Δωρεάν ξεκλείδωμα παίζοντας.'});
+words.en.helpCopy=words.en.helpCopy.replace('Your flight ends if you touch a burst or fly into the ground.','Bursts damage the hull. Three separate damaging hits end a flight; touching the ground ends it immediately.');
+words.el.helpCopy=words.el.helpCopy.replace('Η πτήση τελειώνει αν σε πετύχει έκρηξη ή αν πέσεις στο έδαφος.','Οι εκρήξεις μειώνουν την αντοχή. Τρία ξεχωριστά χτυπήματα τερματίζουν την πτήση, ενώ η σύγκρουση με το έδαφος την τερματίζει αμέσως.');
+words.en.helpCopy+='\n\nAltitude is shown in arcade units. Consecutive successful actions earn increasing score bonuses; misses or damage reset the streak. Unlock new aircraft colours through Statistics milestones, then select them in Aircraft. Weather changes during flight. Vibration is optional on supported browsers.';
+words.el.helpCopy+='\n\nΤο υψόμετρο εμφανίζεται σε μονάδες του παιχνιδιού. Οι συνεχόμενες επιτυχίες αυξάνουν το μπόνους σκορ. Αστοχία ή ζημιά μηδενίζει το σερί. Ξεκλείδωσε εμφανίσεις μέσω επιτευγμάτων και επίλεξέ τες στα Αεροσκάφη. Ο καιρός αλλάζει κατά την πτήση. Η δόνηση είναι προαιρετική σε συμβατούς browsers.';
 function get(key){try{return localStorage.getItem('lb.arcade.'+key)}catch{return null}}
 function put(key,v){try{localStorage.setItem('lb.arcade.'+key,String(v))}catch{}}
 let lang=get('lang')||(navigator.language.startsWith('el')?'el':'en');if(!words[lang])lang='en';
 let sound=get('sound')!=='off',best=Math.max(0,Number(get('best'))||0);
 let mode='title',flight=null,difficulty=1;
+let vibration=get('vibration')==='on';
+const canVibrate=typeof navigator.vibrate==='function';
+function vibrate(pattern){if(vibration&&canVibrate){try{navigator.vibrate(pattern)}catch{}}}
+const skinRules={standard:()=>true,silver:r=>r.runs>=3,midnight:r=>r.longest>=60,olive:r=>r.bestCombo>=5};
+const skinRequirements={silver:'unlockSilver',midnight:'unlockMidnight',olive:'unlockOlive'};
+function unlockedSkins(r=readTotals()){return Object.keys(skinRules).filter(k=>skinRules[k](r))}
+let selectedSkin=get('skin')||'standard';
+if(!unlockedSkins().includes(selectedSkin))selectedSkin='standard';
+let justUnlocked=[];
+function renderHangar(){
+  const availableSkins=unlockedSkins();$('skinChoices').replaceChildren();
+  for(const id of Object.keys(skinRules)){
+    const unlocked=availableSkins.includes(id),selected=id===selectedSkin;
+    const card=document.createElement('div');card.className='aircraftCard';
+    const preview=document.createElement('canvas');preview.width=132;preview.height=59;preview.setAttribute('aria-hidden','true');
+    if(available(art.plane))preview.getContext('2d').drawImage(aircraftSprite(id),0,0,132,59);
+    const name=document.createElement('b');name.textContent=t(id);
+    const status=document.createElement('small');status.textContent=id==='standard'?t('standard'):t(skinRequirements[id]);
+    const button=document.createElement('button');button.type='button';button.className='secondary';button.disabled=!unlocked||selected;
+    button.textContent=selected?t('selected'):unlocked?t('selectSkin'):t('locked');
+    button.onclick=()=>{selectedSkin=id;put('skin',id);renderHangar()};
+    card.append(preview,name);
+    if(id==='olive'){
+      const donate=document.createElement('a');donate.className='secondary skinDonate';
+      donate.href='https://www.paypal.com/donate/?hosted_button_id=UR3QDVNHJ22GA';donate.target='_blank';donate.rel='noopener noreferrer';donate.textContent=t('donateSkin');
+      const note=document.createElement('small');note.className='donateNote';note.textContent=t('donateSkinNote');
+      card.append(donate,note);
+    }
+    card.append(status,button);$('skinChoices').append(card);
+  }
+}
+
 let sfx=null,runClock=0,prev=0,acc=0,crashClock=0;
 const held={up:new Set(),down:new Set()};
 const t=k=>words[lang][k];
@@ -37,7 +75,10 @@ function playCue(event){
   if(event==='drop')tone(540,110,.24,'triangle',.043);
   if(event==='miss')tone(76,42,.12,'sawtooth',.025);
   if(event==='hit'){tone(104,47,.23,'sawtooth',.055);tone(659,880,.1,'triangle',.038,.08)}
-  if(event==='end')tone(175,33,.5,'sawtooth',.06);
+  if(event==='end'){tone(175,33,.5,'sawtooth',.06);vibrate([100,60,120])}
+  if(event==='damage'){tone(135,57,.19,'sawtooth',.045);vibrate(80)}
+  if(event==='hit')vibrate(25);
+  if(event==='combo')tone(880,1046,.09,'triangle',.025);
 }
 function clearHeld(){for(const set of Object.values(held))set.clear();for(const id of ['up','down','drop'])$(id).classList.remove('held')}
 function layoutMode(){
@@ -48,7 +89,7 @@ function layoutMode(){
   for(const id of ['up','down','drop'])$(id).setAttribute('aria-disabled',mode==='playing'?'false':'true');
   if(!$('dialog').hidden)renderDialog();
 }
-function switchMode(next){mode=next;clearHeld();acc=0;layoutMode()}
+function switchMode(next){mode=next;clearHeld();acc=0;layoutMode();resize()}
 function renderLanguage(){
   document.documentElement.lang=lang;for(const id of ['up','down'])$(id).setAttribute('aria-label',t(id));
   document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
@@ -66,8 +107,10 @@ function renderDialog(){
   $('medalReport').hidden=!report||!flight.medal;
   if(report&&flight.medal)$('medalReport').querySelector('b').textContent='Iron Cross '+flight.medal;
   $('stats').hidden=!report;$('stats').replaceChildren();
+  $('unlockReport').hidden=!report||!justUnlocked.length;
+  if(report&&justUnlocked.length)$('unlockReport').textContent=t('unlocked')+' — '+justUnlocked.map(t).join(', ');
   if(report){
-    for(const [k,val] of [['ground',flight.hit],['air',flight.intercepts],['possible',flight.sights],['bombs',flight.dropped],['time',formatTime(flight.elapsed)]]){
+    for(const [k,val] of [['ground',flight.hit],['air',flight.intercepts],['possible',flight.sights],['bombs',flight.dropped],['time',formatTime(flight.elapsed)],['score',flight.score],['bestCombo',flight.bestCombo]]){
       const box=document.createElement('div'),label=document.createElement('small'),n=document.createElement('b');
       label.textContent=t(k);n.textContent=val;box.append(label,n);$('stats').append(box);
     }
@@ -84,38 +127,50 @@ function resize(){
 function home(){flight=null;switchMode('title');$('start').focus({preventScroll:true})}
 function start(){
   activateAudio();playCue('start');resize();
-  flight=new Flight(canvas.width,difficulty);crashClock=0;switchMode('playing');updateHud();document.activeElement?.blur();
+  flight=new Flight(canvas.width,difficulty);flight.skin=selectedSkin;justUnlocked=[];crashClock=0;switchMode('playing');updateHud();document.activeElement?.blur();
 }
 function pauseGame(){if(mode!=='playing'||flight.cause)return;switchMode('paused');$('dialogPrimary').focus({preventScroll:true})}
 function resume(){switchMode('playing');document.activeElement?.blur();activateAudio()}
 function report(){
   if(mode==='report')return;
-  const totals=readTotals();
+  const totals=readTotals(),prior=unlockedSkins(totals);
   totals.runs++;totals.ground+=flight.hit;totals.air+=flight.intercepts;
   totals.bombs+=flight.dropped;totals.time+=flight.elapsed;
+  totals.totalScore+=flight.score;totals.bestScore=Math.max(totals.bestScore,flight.score);
+  totals.bestCombo=Math.max(totals.bestCombo,flight.bestCombo);totals.longest=Math.max(totals.longest,flight.elapsed);
+  justUnlocked=unlockedSkins(totals).filter(id=>!prior.includes(id));
   put('totals',JSON.stringify(totals));
   best=Math.max(best,flight.hit);put('best',best);$('best').textContent=pad(best);switchMode('report');$('dialogPrimary').focus({preventScroll:true});
 }
 function updateHud(){ $('airCount').textContent=pad(flight.intercepts);
   $('medalHud').hidden=!flight.medal;
   $('medalHud').querySelector('b').textContent=flight.medal;
-  $('hitCount').textContent=pad(flight.hit);$('flightTime').textContent=formatTime(flight.elapsed)}
+  $('hitCount').textContent=pad(flight.hit);$('flightTime').textContent=formatTime(flight.elapsed);
+  $('altitudeCount').textContent=pad(flight.altitude);
+  $('healthCount').textContent=flight.health+'%';$('healthMeter').value=flight.health;
+  $('comboCount').textContent=flight.combo;$('scoreCount').textContent=flight.score;
+  $('weatherLabel').textContent=t(weatherAt(flight.elapsed).name);
+}
 function dropBomb(){if(mode==='playing'){activateAudio();flight.drop()}}
 function readTotals(){
-  const result={runs:0,ground:0,air:0,bombs:0,time:0};
-  try{const saved=JSON.parse(get('totals'));for(const key of Object.keys(result))if(Number.isFinite(saved?.[key]))result[key]=saved[key]}catch{}
+  const result={runs:0,ground:0,air:0,bombs:0,time:0,totalScore:0,bestScore:0,bestCombo:0,longest:0};
+  try{const saved=JSON.parse(get('totals'));for(const key of Object.keys(result))if(Number.isFinite(saved?.[key])&&saved[key]>=0)result[key]=saved[key]}catch{}
   return result;
 }
 $('records').onclick=()=>{
   $('totals').replaceChildren();
   for(const [key,value] of Object.entries({...readTotals(),bestGround:best})){
     const label=document.createElement('dt'),number=document.createElement('dd');
-    label.textContent=t(key);number.textContent=key==='time'?formatTime(value):value;
+    label.textContent=t(key);number.textContent=['time','longest'].includes(key)?formatTime(value):value;
     $('totals').append(label,number);
   }
   $('ledger').showModal();
 };
 $('closeLedger').onclick=()=>$('ledger').close();
+$('aircraft').onclick=()=>{renderHangar();$('hangar').showModal()};
+$('closeHangar').onclick=()=>$('hangar').close();
+art.plane.addEventListener('load',()=>{if($('hangar').open)renderHangar()});
+
 $('start').onclick=showHistory;$('help').onclick=()=>{switchMode('help');$('dialogPrimary').focus()};
 $('dialogPrimary').onclick=()=>{if(mode==='report')showHistory();else if(mode==='paused')resume();else home()};
 $('dialogSecondary').onclick=home;$('pause').onclick=pauseGame;
@@ -135,7 +190,7 @@ for(const id of ['up','down','drop']){
 }
 const flightKeys={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'drop'};
 window.addEventListener('keydown',e=>{
-  if($('history').open||$('ledger').open||$('prefs').open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if($('history').open||$('ledger').open||$('prefs').open||$('hangar').open||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Escape'||e.code==='KeyP'){if(e.repeat)return;if(mode==='playing')pauseGame();else if(mode==='paused')resume();else if(mode==='help')home();return}
   if(mode!=='playing')return;
   if(flightKeys[e.code]){
@@ -163,7 +218,7 @@ function frame(ts){
     }
     updateHud();
   }else if(mode==='title'||mode==='help')runClock+=dt;
-  scene(runClock,flight,mode);requestAnimationFrame(frame);
+  scene(runClock,flight,mode,mode==='playing'?Math.min(1,acc*120):1,selectedSkin);requestAnimationFrame(frame);
 }
 let musicEnabled=get('music')==='on',noteIndex=0,nextNote=0;
 $('scoreMusic').onclick=()=>{musicEnabled=!musicEnabled;put('music',musicEnabled?'on':'off');activateAudio();prefLabels()};
@@ -175,7 +230,10 @@ function musicTick(){
 function showHistory(){ $('history').showModal();$('takeoff').focus() }
 $('takeoff').onclick=()=>{$('history').close();start()};
 $('cancelStory').onclick=()=>$('history').close();
+$('vibration').onclick=()=>{if(!canVibrate)return;vibration=!vibration;put('vibration',vibration?'on':'off');if(vibration)vibrate(35);prefLabels()};
 function prefLabels(){
+  $('vibration').textContent=t(vibration&&canVibrate?'on':'off');$('vibration').disabled=!canVibrate;
+  $('vibration').setAttribute('aria-pressed',String(vibration&&canVibrate));$('vibrationHint').textContent=canVibrate?'':t('vibrationUnavailable');
   $('scoreMusic').textContent=t(musicEnabled?'on':'off');
   const enabled=get('crt')==='on';
   document.body.classList.toggle('crt',enabled);
