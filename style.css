@@ -65,3 +65,5 @@ dialog{color:var(--paper);background:#162632;border:1px solid #68747a;border-top
 /* Main menu: keep Settings in its own row below the primary choices. */
 #menu .settingsRow{margin-top:8px}
 @media(max-width:640px) and (orientation:portrait){#menu .mainMenuActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#menu .mainMenuActions button{min-width:0;justify-content:center;text-align:center;white-space:normal;letter-spacing:0;padding:7px 5px;font-size:clamp(12px,3.5vw,14px)}}
+
+#ledger .medalNote{font-size:12px;line-height:1.5;opacity:.78;margin:16px 0 0}

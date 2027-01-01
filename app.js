@@ -11,8 +11,8 @@ words.el.helpCopy+='\n\nΗ δυσκολία έχει 10 επίπεδα, από �
 words.el.helpCopy+='\n\nΜε άμεσο χτύπημα καταστρέφεις και αντιαεροπορικά στον αέρα. Σε μία πτήση, μόνο οι επίγειοι στόχοι μετρούν για το Iron Cross: III στα 10, II στα 17, I στα 30.';
 words.en.helpCopy+='\n\nDifficulty ranges from 1 (easiest) to 10 (hardest): higher levels make the arcade flight faster and obstacles more frequent.';
 words.en.helpCopy+='\n\nA direct hit also destroys airborne flak. Ground hits alone in one flight earn the Iron Cross: III at 10, II at 17, I at 30.';
-Object.assign(words.el,{records:'Στατιστικά',runs:'Ολοκληρωμένες πτήσεις',bestGround:'Ρεκόρ επίγειων στόχων',ground:'Επίγειοι στόχοι'});
-Object.assign(words.en,{records:'Statistics',runs:'Completed flights',bestGround:'Best ground hits',ground:'Ground targets hit'});
+Object.assign(words.el,{records:'Στατιστικά',runs:'Ολοκληρωμένες πτήσεις',bestGround:'Ρεκόρ επίγειων στόχων',ground:'Επίγειοι στόχοι',ironCrossI:'Iron Cross I',ironCrossII:'Iron Cross II',ironCrossIII:'Iron Cross III',medalNote:'Η καταμέτρηση των Iron Cross ξεκινά από αυτή την ενημέρωση. Μετρά μόνο η υψηλότερη διάκριση κάθε ολοκληρωμένης πτήσης.'});
+Object.assign(words.en,{records:'Statistics',runs:'Completed flights',bestGround:'Best ground hits',ground:'Ground targets hit',ironCrossI:'Iron Cross I',ironCrossII:'Iron Cross II',ironCrossIII:'Iron Cross III',medalNote:'Iron Cross counts start with this update. Each completed flight records only its highest award.'});
 Object.assign(words.en,{aircraft:'Aircraft',altitude:'Altitude',capacity:'Hull',combo:'Streak',score:'Score',bestCombo:'Best streak',bestScore:'Best score',longest:'Longest flight',vibration:'Vibration',vibrationUnavailable:'Unavailable on this browser',clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',standard:'Classic',silver:'Silver',midnight:'Midnight',olive:'Olive',selected:'Selected',selectSkin:'Select',locked:'Locked',unlockSilver:'Complete 3 flights',unlockMidnight:'Survive 120 seconds in one flight',unlockOlive:'Reach a streak of 5',unlocked:'New aircraft appearance unlocked',totalScore:'Total score',donateSkin:'Donate via PayPal',donateSkinNote:'Optional donation. Free unlock through play.'});
 Object.assign(words.el,{aircraft:'Αεροσκάφη',altitude:'Υψόμετρο',capacity:'Αντοχή',combo:'Σερί',score:'Σκορ',bestCombo:'Ρεκόρ σερί',bestScore:'Ρεκόρ σκορ',longest:'Μεγαλύτερη πτήση',vibration:'Δόνηση',vibrationUnavailable:'Δεν υποστηρίζεται από τον browser',clear:'Αίθριος',cloudy:'Συννεφιά',fog:'Ομίχλη',rain:'Βροχή',standard:'Κλασικό',silver:'Ασημί',midnight:'Μεσονύκτιο',olive:'Λαδί',selected:'Επιλεγμένο',selectSkin:'Επιλογή',locked:'Κλειδωμένο',unlockSilver:'Ολοκλήρωσε 3 πτήσεις',unlockMidnight:'Πέταξε 120 δευτερόλεπτα σε μία πτήση',unlockOlive:'Πέτυχε σερί 5 επιτυχιών',unlocked:'Ξεκλειδώθηκε νέα εμφάνιση',totalScore:'Συνολικό σκορ',donateSkin:'Δωρεά μέσω PayPal',donateSkinNote:'Προαιρετική δωρεά. Δωρεάν ξεκλείδωμα παίζοντας.'});
 words.en.helpCopy=words.en.helpCopy.replace('Your flight ends if you touch a burst or fly into the ground.','Damage reduces hull integrity by 34 percentage points. A flight ends when integrity reaches 0% or the aircraft touches the ground.');
@@ -140,6 +140,7 @@ function report(){
   if(mode==='report')return;
   const totals=readTotals(),prior=unlockedSkins(totals);
   totals.runs++;totals.ground+=flight.hit;totals.air+=flight.intercepts;
+  if(['I','II','III'].includes(flight.medal))totals['ironCross'+flight.medal]++;
   totals.bombs+=flight.dropped;totals.time+=flight.elapsed;
   totals.totalScore+=flight.score;totals.bestScore=Math.max(totals.bestScore,flight.score);
   totals.bestCombo=Math.max(totals.bestCombo,flight.bestCombo);totals.longest=Math.max(totals.longest,flight.elapsed);
@@ -158,7 +159,7 @@ function updateHud(){ $('airCount').textContent=pad(flight.intercepts);
 }
 function dropBomb(){if(mode==='playing'){activateAudio();flight.drop()}}
 function readTotals(){
-  const result={runs:0,ground:0,air:0,bombs:0,time:0,totalScore:0,bestScore:0,bestCombo:0,longest:0};
+  const result={runs:0,ground:0,air:0,bombs:0,time:0,totalScore:0,bestScore:0,bestCombo:0,longest:0,ironCrossI:0,ironCrossII:0,ironCrossIII:0};
   try{const saved=JSON.parse(get('totals'));for(const key of Object.keys(result))if(Number.isFinite(saved?.[key])&&saved[key]>=0)result[key]=saved[key]}catch{}
   return result;
 }
