@@ -58,7 +58,8 @@
 
 <h1><span class="sr">London Blitz</span><img src="art/london.png" alt=""><img src="art/blitz.png" alt=""></h1>
 
-<div class="menuActions"><button type="button" class="primary" id="start"><i class="play"></i><span data-t="start"></span></button><button type="button" id="help" class="secondary" data-t="help"></button><button id="settings" class="secondary" data-t="settings"></button><button class="secondary" id="records" data-t="records"></button></div>
+<div class="menuActions mainMenuActions"><button type="button" class="primary" id="start"><i class="play"></i><span data-t="start"></span></button><button type="button" id="help" class="secondary" data-t="help"></button><button class="secondary" id="records" data-t="records"></button></div>
+<div class="menuActions settingsRow"><button id="settings" class="secondary" data-t="settings"></button></div>
 <div id="difficulty"><span data-t="level"></span><button id="minus" aria-label="Decrease difficulty">−</button><output id="levelNumber">01</output><button id="plus" aria-label="Increase difficulty">+</button></div>
 </section>
 <div id="hud" hidden><div><small data-t="hits"></small><span class="hudValue"><strong id="hitCount">00</strong><span id="medalHud" class="medal" hidden><img src="art/flight-medal.png" alt="Iron Cross"><b></b></span></span></div><div><small data-t="time"></small><strong id="flightTime">00:00</strong></div><div id="airHud"><small data-t="air"></small><strong id="airCount">00</strong></div><div><small data-t="altitude"></small><strong id="altitudeCount">00</strong></div><div><small data-t="capacity"></small><strong id="healthCount">100%</strong><meter id="healthMeter" min="0" max="100" low="35" optimum="100" value="100"></meter></div><div><small data-t="combo"></small><strong id="comboCount">0</strong></div><div><small data-t="score"></small><strong id="scoreCount">0</strong></div><div class="hudActions"><button id="pause" class="secondary" data-t="pause"></button><small id="weatherLabel"></small></div></div>
@@ -76,7 +77,7 @@
 <div class="option"><b data-t="display"></b><button class="secondary" id="crt"></button></div>
 <div class="option" id="fullRow"><b data-t="full"></b><button class="secondary" id="full"></button></div>
 <details><summary data-t="support"></summary><p><a href="https://www.paypal.com/donate/?hosted_button_id=UR3QDVNHJ22GA" target="_blank" rel="noopener">PayPal ↗</a></p><img width="135" src="art/donate.png" alt="PayPal QR"></details>
-<details><summary data-t="credits"></summary><p>CK My Apps · Χρήστος Α. Καζαντζόγλου</p></details>
+<details><summary data-t="credits"></summary><p>CK My Apps · <a href="https://ckmyapps.substack.com" target="_blank" rel="noopener noreferrer">Christos A. Kazantzoglou</a></p></details>
 </dialog>
 <footer><div class="commands"><button class="key" id="up" aria-label="Climb"><kbd>↑ / W</kbd><i aria-hidden="true">▲</i><span data-t="up"></span></button><button class="key" id="down" aria-label="Dive"><kbd>↓ / S</kbd><i aria-hidden="true">▼</i><span data-t="down"></span></button><button class="key" id="drop"><kbd>SPACE</kbd><span data-t="drop"></span></button></div><div class="record"><span class="trophy" aria-hidden="true">★</span><span data-t="best"></span><b id="best">00</b></div></footer>
 </div><script src="core.js"></script><script src="scene.js"></script><script src="app.js"></script><!-- Cloudflare Web Analytics -->
